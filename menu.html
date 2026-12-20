@@ -31,13 +31,13 @@ $('#add').onclick=async()=>{await sb.from('menu_items').insert({name:'New dish',
 $('#list').onchange=async e=>{if(!e.target.matches('[data-up]'))return;const f=e.target.files[0];if(!f)return;const c=e.target.closest('.ord'),lab=e.target.parentElement;lab.firstChild.textContent='Uploading...';
  try{const blob=await shrink(f),path=`${c.dataset.id}-${Date.now()}.jpg`,{error}=await sb.storage.from('dish-images').upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;
   const url=sb.storage.from('dish-images').getPublicUrl(path).data.publicUrl,r=await sb.from('menu_items').update({image_url:url}).eq('id',c.dataset.id);if(r.error)throw r.error;show(c,url)}
- catch(err){alert('Could not upload the photo. Make sure images.sql has been run.')}lab.firstChild.textContent='Add photo';e.target.value=''};
+ catch(err){notice('Photo not uploaded','Make sure images.sql has been run in Supabase, then try again.')}lab.firstChild.textContent='Add photo';e.target.value=''};
 $('#list').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const c=b.closest('.ord');
  if(b.dataset.a=='rg'){b.closest('[data-g]').remove();return}
  if(b.dataset.a=='grp'||b.dataset.a=='preset'){const P=b.dataset.a=='preset'?PRESETS[b.dataset.p]:{name:'',type:'single',required:false,text:''},box=c.querySelector('[data-groups]');box.insertAdjacentHTML('beforeend',grp(P));c.querySelector('details.opts').open=true;return}
  if(b.dataset.a=='rm'){await sb.from('menu_items').update({image_url:null}).eq('id',c.dataset.id);show(c,'');return}
- if(b.dataset.a=='del'){if(confirm('Delete this dish?')){await sb.from('menu_items').delete().eq('id',c.dataset.id);load()}return}
- const og=readGroups(c);if(og.err)return alert(og.err);const f={option_groups:og.groups};c.querySelectorAll('[data-f]').forEach(x=>f[x.dataset.f]=x.type=='checkbox'?x.checked:x.dataset.f=='veg'?x.value=='true':x.dataset.f=='price'?+x.value||0:x.dataset.f=='image_url'||x.dataset.f=='tag'?(x.value.trim()||null):x.value.trim());
- const{error}=await sb.from('menu_items').update(f).eq('id',c.dataset.id);b.textContent=error?'Failed':'Saved';if(error)alert(error.message);else show(c,f.image_url);setTimeout(()=>b.textContent='Save',1500)};
+ if(b.dataset.a=='del'){if(await confirmBox({title:'Delete this dish?',message:'It is removed from the menu for good. To hide it for a while, switch it to unavailable instead.',ok:'Delete dish',danger:true})){await sb.from('menu_items').delete().eq('id',c.dataset.id);load()}return}
+ const og=readGroups(c);if(og.err)return notice('Check the options',og.err);const f={option_groups:og.groups};c.querySelectorAll('[data-f]').forEach(x=>f[x.dataset.f]=x.type=='checkbox'?x.checked:x.dataset.f=='veg'?x.value=='true':x.dataset.f=='price'?+x.value||0:x.dataset.f=='image_url'||x.dataset.f=='tag'?(x.value.trim()||null):x.value.trim());
+ const{error}=await sb.from('menu_items').update(f).eq('id',c.dataset.id);b.textContent=error?'Failed':'Saved';if(error)notice('Could not save',error.message);else show(c,f.image_url);setTimeout(()=>b.textContent='Save',1500)};
 load();
 </script></body></html>

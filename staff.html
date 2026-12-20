@@ -30,7 +30,7 @@ async function load(){$('#team').innerHTML=SK.lines(3);const{data:u}=await sb.au
 $('#team').onchange=async e=>{const s=e.target.closest('[data-role]');if(!s)return;const{error}=await sb.from('staff').update({role:s.value}).eq('email',s.dataset.role);toast(error?error.message:'Role updated.');load()};
 $('#team').onclick=async e=>{const t=e.target.closest('[data-tg]'),r=e.target.closest('[data-rm]');
  if(t){const{error}=await sb.from('staff').update({active:t.dataset.on!='1'}).eq('email',t.dataset.tg);toast(error?error.message:(t.dataset.on=='1'?'Deactivated.':'Activated.'));load()}
- if(r&&confirm('Remove '+r.dataset.rm+' from the team? Their login will stay, but they will have no access.')){const{error}=await sb.from('staff').delete().eq('email',r.dataset.rm);toast(error?error.message:'Removed.');load()}};
+ if(r&&await confirmBox({title:'Remove '+r.dataset.rm+'?',message:'Their login stays, but they will have no access to the restaurant tools.',ok:'Remove from team',danger:true})){const{error}=await sb.from('staff').delete().eq('email',r.dataset.rm);toast(error?error.message:'Removed.');load()}};
 $('#claim').onclick=async()=>{const{error}=await sb.rpc('claim_owner');$('#cmsg').textContent=error?'Could not set up roles: '+error.message:'';if(!error){toast('You are now the owner. Add your team below.');location.reload()}};
 $('#add').onclick=async()=>{const name=$('#sn').value.trim(),email=$('#se').value.trim().toLowerCase(),role=$('#sr').value,password=$('#sp').value;
  if(!name||!/^\S+@\S+\.\S+$/.test(email))return $('#msg').textContent='Enter a name and a valid email address.';
