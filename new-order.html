@@ -7,16 +7,24 @@
 <div class="f s6"><small>Mobile number</small><div class="phone"><select id="cc" aria-label="Country code"></select><input id="cp" type="tel" inputmode="numeric" placeholder="Mobile number"></div></div>
 <div class="f s6"><small>Email <span style="font-weight:400">(optional)</span></small><input id="ce" type="email" placeholder="name@example.com"></div></div></div>
 <div class="panel"><h2>Dishes</h2><div id="list"></div></div>
+<div class="panel" id="sumw" hidden><h2>This order</h2><div id="sum"></div></div>
 <div class="row"><b id="tot" style="font-size:1.3rem">₹0</b><button class="btn" id="place">Place order</button></div><p class="msg" id="msg"></p></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/app.js"></script>
+<script src="lib/dishopts.js"></script>
 <script>
-guard();requireRole(OMC);let items=[],q={};$('#list').innerHTML=SK.lines(5);
+guard();requireRole(OMC);let items=[],cart=[];$('#list').innerHTML=SK.lines(5);
 $('#cc').innerHTML=CC.map(([n,c])=>`<option value="${c}">${n} (+${c})</option>`).join('');
-sb.from('menu_items').select('*').eq('available',true).order('category').order('name').then(({data})=>{items=data||[];$('#list').innerHTML=items.map(i=>`<div class="line"><span>${safe(i.name)}<br><small>${safe(i.category)} | ${money(i.price)}</small></span><span class="q"><button data-d="-1" data-id="${i.id}">−</button><b id="q${i.id}">0</b><button data-d="1" data-id="${i.id}">+</button></span></div>`).join('')||'<p class="empty">No dishes available.</p>'});
-const draw=()=>{let t=0;items.forEach(i=>{$('#q'+i.id).textContent=q[i.id]||0;t+=(q[i.id]||0)*i.price});$('#tot').textContent=money(t);return t};
-$('#list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id;q[id]=Math.max(0,Math.min(20,(q[id]||0)+ +b.dataset.d));draw()};
+const qtyOf=id=>cart.filter(l=>l.id==id).reduce((a,l)=>a+l.q,0),lkey=(id,o,n)=>id+'|'+[...o].sort().join(',')+'|'+String(n||'').trim().toLowerCase(),unitOf=l=>{const i=items.find(x=>x.id==l.id);return i?DishOpts.unit(i,l.o):0};
+function addLine(id,o,n,d){const k=lkey(id,o,n),e=cart.find(l=>l.k==k);if(e)e.q=Math.max(0,Math.min(20,e.q+d));else if(d>0)cart.push({k,id:+id,q:Math.min(20,d),o:[...o].sort(),n:String(n||'').trim()});cart=cart.filter(l=>l.q>0)}
+sb.from('menu_items').select('*').eq('available',true).order('category').order('name').then(({data})=>{items=data||[];$('#list').innerHTML=items.map(i=>`<div class="line"><span>${safe(i.name)}${DishOpts.has(i)?' <span class="tag">options</span>':''}<br><small>${safe(i.category)} | ${money(i.price)}</small></span><span class="q"><button data-d="-1" data-id="${i.id}">−</button><b id="q${i.id}">0</b><button data-d="1" data-id="${i.id}">+</button></span></div>`).join('')||'<p class="empty">No dishes available.</p>'});
+const draw=()=>{let t=0;items.forEach(i=>{const e=$('#q'+i.id);if(e)e.textContent=qtyOf(i.id)});cart.forEach(l=>t+=l.q*unitOf(l));$('#tot').textContent=money(t);
+ $('#sumw').hidden=!cart.length;$('#sum').innerHTML=cart.map(l=>{const i=items.find(x=>x.id==l.id);if(!i)return'';const nm=DishOpts.names(i,l.o);return `<div class="line"><span><b>${l.q} x ${safe(i.name)}</b>${nm.length?`<br><small>${safe(nm.join(', '))}</small>`:''}${l.n?`<br><small class="onote">“${safe(l.n)}”</small>`:''}</span><span class="q"><button data-k="${safe(l.k)}" data-d="-1">−</button><button data-k="${safe(l.k)}" data-d="1">+</button><b style="min-width:70px;text-align:right">${money(unitOf(l)*l.q)}</b></span></div>`}).join('');return t};
+$('#list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id,d=+b.dataset.d,i=items.find(x=>x.id==id);if(!i)return;
+ if(DishOpts.has(i)){if(d>0){const r=await DishOpts.pick(i);if(r)addLine(id,r.sel,r.note,r.qty)}else{const ls=cart.filter(l=>l.id==id);if(ls.length)ls[ls.length-1].q--;cart=cart.filter(l=>l.q>0)}}
+ else addLine(id,[],'',d);draw()};
+$('#sum').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;const l=cart.find(x=>x.k==b.dataset.k);if(l){l.q=Math.max(0,Math.min(20,l.q+ +b.dataset.d));cart=cart.filter(x=>x.q>0)}draw()};
 // show guests already at the table so staff can pick one instead of retyping
 let G=[],lastT=null,tmr;
 async function showHere(){const t=+$('#tn').value;if(t===lastT)return;lastT=t;let html='',g2=[];
@@ -24,16 +32,14 @@ async function showHere(){const t=+$('#tn').value;if(t===lastT)return;lastT=t;le
   if(s){const{data}=await sb.from('guests').select('id,name,phone,email').eq('session_id',s.id).order('joined_at');g2=data||[];
    html=g2.length?'<small>Already at this table (tap to use):</small><div class="prow" style="margin-top:6px">'+g2.map((g,k)=>`<button class="mini" data-g="${k}">${safe(g.name)}</button>`).join('')+'</div>':''}}
  if(t===+$('#tn').value){G=g2;$('#here').innerHTML=html}}
-$('#tn').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(showHere,400)});$('#tn').addEventListener('change',showHere);
+$('#tn').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(showHere,400)});
+{const t0=+new URLSearchParams(location.search).get('table');if(t0){$('#tn').value=t0;showHere()}}$('#tn').addEventListener('change',showHere);
 $('#here').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=G[+b.dataset.g],m=CC.map(x=>String(x[1])).sort((a,c)=>c.length-a.length).find(c=>g.phone.slice(1).startsWith(c));$('#cn').value=g.name;$('#ce').value=g.email||'';if(m){$('#cc').value=m;$('#cp').value=g.phone.slice(1+m.length)}};
-$('#place').onclick=async()=>{const sel=items.filter(i=>q[i.id]),tn=+$('#tn').value,name=$('#cn').value.trim(),em=$('#ce').value.trim(),c=$('#cc').value;let d=$('#cp').value.replace(/\D/g,'');if(c=='91')d=d.replace(/^(91|0)(?=\d{10}$)/,'');
- if(!tn||!sel.length)return $('#msg').textContent='Enter a table number and pick at least one dish.';
+$('#place').onclick=async()=>{const tn=+$('#tn').value,name=$('#cn').value.trim(),em=$('#ce').value.trim(),c=$('#cc').value;let d=$('#cp').value.replace(/\D/g,'');if(c=='91')d=d.replace(/^(91|0)(?=\d{10}$)/,'');
+ if(!tn||!cart.length)return $('#msg').textContent='Enter a table number and pick at least one dish.';
  const any=name||d||em;if(any){if(!name)return $('#msg').textContent='Enter the customer name.';if(!(c=='91'?/^[6-9]\d{9}$/.test(d):/^\d{6,14}$/.test(d)))return $('#msg').textContent=c=='91'?'Enter a valid 10-digit mobile number.':'Enter a valid mobile number.';if(em&&!/^\S+@\S+\.\S+$/.test(em))return $('#msg').textContent='That email address looks incorrect.'}
  $('#msg').textContent='';const b=$('#place');b.disabled=true;
- let sid=(await sb.from('sessions').select('id').eq('table_no',tn).eq('status','open').maybeSingle()).data?.id;if(!sid)sid=(await sb.from('sessions').insert({table_no:tn}).select('id').single()).data?.id;
- let gid=null,gname=null;
- if(any){const phone='+'+c+d,ex=(await sb.from('guests').select('id,name').eq('session_id',sid).eq('phone',phone).maybeSingle()).data;
-  if(ex){gid=ex.id;gname=ex.name}else{const r=await sb.from('guests').insert({session_id:sid,name,phone,email:em||null}).select('id').single();gid=r.data?.id||null;gname=name}}
- const{error}=await sb.from('orders').insert({session_id:sid,table_no:tn,guest_id:gid,ordered_by:gname||'Staff',items:sel.map(i=>({id:i.id,name:i.name,price:i.price,qty:q[i.id]})),total:draw(),status:'accepted'});
- if(error){b.disabled=false;return $('#msg').textContent='Could not place the order. Try again.'}location.href='dashboard.html'};
+ const{error}=await sb.rpc('staff_place_order',{p_table:tn,p_items:cart.map(l=>({id:l.id,qty:l.q,opts:l.o,note:l.n||undefined})),p_note:null,p_name:any?name:null,p_phone:any?'+'+c+d:null,p_email:em||null});
+ if(error){b.disabled=false;return $('#msg').textContent=/role cannot/i.test(error.message)?'Your role cannot take orders.':/option required|choose only one/i.test(error.message||'')?'A dish is missing a required option. Remove it and add it again.':'Could not place the order. Try again.'}
+ location.href='dashboard.html'};
 </script></body></html>

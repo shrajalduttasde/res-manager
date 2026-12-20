@@ -5,13 +5,14 @@
 <div class="panel"><h2>Team</h2><div id="team"></div></div>
 <div class="panel"><h2>Add a staff member</h2>
 <div class="mgrid"><div class="f s3"><small>Name</small><input id="sn" placeholder="Full name"></div><div class="f s3"><small>Email (their login)</small><input id="se" type="email" placeholder="name@example.com"></div>
-<div class="f s2"><small>Role</small><select id="sr"><option value="manager">Manager</option><option value="cashier">Cashier</option><option value="kitchen">Kitchen</option><option value="owner">Owner</option></select></div>
+<div class="f s2"><small>Role</small><select id="sr"><option value="manager">Manager</option><option value="cashier">Cashier</option><option value="waiter">Waiter</option><option value="kitchen">Kitchen</option><option value="owner">Owner</option></select></div>
 <div class="f s4"><small>Password for a new login <span style="font-weight:400">(at least 8 characters; leave blank if they already have a login)</span></small><input id="sp" type="password" autocomplete="new-password"></div></div>
 <p class="msg" id="msg"></p><button class="btn" id="add">Add staff member</button></div>
 <div class="panel"><h2>What each role can do</h2><div class="tbl-wrap"><table class="tbl" style="font-size:.9rem"><thead><tr><th class="noclick">Role</th><th class="noclick">Can do</th></tr></thead><tbody>
 <tr><td><b>Owner</b></td><td>Everything, including staff, settings, reports and the activity log.</td></tr>
 <tr><td><b>Manager</b></td><td>Orders, bills, menu, reports, feedback, QR codes, settings and the activity log. Cannot manage staff.</td></tr>
 <tr><td><b>Cashier</b></td><td>Orders, new orders for customers, bills and closing tables after payment.</td></tr>
+<tr><td><b>Waiter</b></td><td>The waiter portal only: take orders on behalf of customers and see the orders they took. No bills, reports or menu.</td></tr>
 <tr><td><b>Kitchen</b></td><td>The kitchen board only: cooking, ready, and marking dishes sold out.</td></tr></tbody></table></div></div></main>
 <div id="toast" hidden style="position:fixed;left:50%;bottom:20px;translate:-50% 0;background:#2b1409;color:#fff;padding:12px 18px;border-radius:12px;z-index:30;max-width:90%"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -20,7 +21,7 @@
 <script>
 guard();requireRole(['owner']);let ME='';
 const toast=m=>{$('#toast').textContent=m;$('#toast').hidden=false;setTimeout(()=>$('#toast').hidden=true,6000)};
-const RL={owner:'Owner',manager:'Manager',cashier:'Cashier',kitchen:'Kitchen'};
+const RL={owner:'Owner',manager:'Manager',cashier:'Cashier',waiter:'Waiter',kitchen:'Kitchen'};
 async function load(){$('#team').innerHTML=SK.lines(3);const{data:u}=await sb.auth.getUser();ME=((u&&u.user&&u.user.email)||'').toLowerCase();
  const{data,error}=await sb.from('staff').select('*').order('created_at');
  if(error){$('#team').innerHTML='<p class="empty">Could not load the team. Run roles.sql in Supabase first.</p>';return}

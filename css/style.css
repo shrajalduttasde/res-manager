@@ -76,3 +76,30 @@ select:hover{border-color:var(--accent,#f4800a)}option{font-weight:500}
 @media(max-width:1000px){.tbl td.nw{white-space:normal}.tbl td.act .mini{width:auto;margin:0 8px 6px 0;display:inline-block}}
 .row>span{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}input[type=checkbox],input[type=radio]{accent-color:var(--brand)}
 .tbl-wrap{overflow-x:auto}
+
+/* ---- dish options sheet ---- */
+.mdl-c.do{max-height:90dvh;overflow:auto}
+.do h3{margin:0 0 2px;font-family:Fraunces,Georgia,serif;color:var(--brand)}
+.dg{margin-top:14px}.dgh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.dc{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--line);font-weight:600;cursor:pointer}
+.dc input{width:20px;height:20px;flex:none;accent-color:var(--brand);margin:0;padding:0}.dc span{flex:1}.dc em{font-style:normal;color:var(--brand);font-weight:700}
+.do textarea{margin-top:14px}
+.dsq{display:flex;align-items:center;justify-content:center;gap:18px;margin:14px 0 4px}.dsq button{width:42px;height:42px;border:0;border-radius:12px;background:var(--brand);color:var(--cream);font:800 1.2rem sans-serif;cursor:pointer}.dsq b{min-width:28px;text-align:center;font-size:1.1rem}
+.do .dm{min-height:1.2em;margin:6px 0 0;text-align:center}
+.onote{color:var(--err);font-style:italic}
+
+.mdl{position:fixed;inset:0;z-index:60;background:#2b140988;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .25s}.mdl.in{opacity:1}.mdl:not(.in){pointer-events:none}
+.mdl-c{background:#fff;width:min(520px,100%);max-height:92dvh;overflow:auto;border-radius:22px;padding:22px 20px;transform:translateY(24px);transition:transform .3s cubic-bezier(.2,.9,.3,1)}.mdl.in .mdl-c{transform:none}
+.do .btn{display:block;width:100%;margin-top:10px;text-align:center}.do .btn:disabled{opacity:.5}
+
+/* ---- table map ---- */
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.legend button{display:flex;align-items:center;gap:8px;padding:8px 14px;border:1.5px solid var(--line);border-radius:99px;background:#fff;font:700 .85rem 'Plus Jakarta Sans',sans-serif;color:var(--ink);cursor:pointer}
+.legend button.on{border-color:var(--brand);background:var(--brand);color:var(--cream)}
+.tmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:126px;padding:12px 14px;border:2px solid var(--line);border-radius:16px;background:#fff;text-align:left;font:inherit;color:var(--ink);cursor:pointer;transition:transform .15s,opacity .2s}
+.tile:active{transform:scale(.97)}.tile .tn{font:800 1.9rem Fraunces,Georgia,serif;color:var(--brand);line-height:1}.tile .ts{font-weight:800;font-size:.85rem}.tile small{line-height:1.25}.tile .tm{margin-top:auto;font-weight:800}
+.tile.free{border-style:dashed;color:var(--mut)}.tile.free .tn{color:var(--mut)}
+.tile.ordering{background:#fff6d9;border-color:#e8c85a}.tile.cooking{background:#ffe6cf;border-color:var(--accent)}.tile.served{background:#e6f4ea;border-color:#7cc394}.tile.bill{background:#fdecee;border-color:var(--err)}
+.tile.dim{opacity:.3}.tile.sel{outline:3px solid var(--brand);outline-offset:2px}
+.onote{color:var(--err);font-style:italic}

@@ -21,7 +21,7 @@ const toast=m=>{$('#toast').textContent=m;$('#toast').hidden=false;setTimeout(()
 const dt=x=>{const d=new Date(x);return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+'<br><small>'+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})+'</small>'};
 const when=x=>new Date(x).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 const rng=qb=>{const a=$('#d1').value,b=$('#d2').value;if(a)qb=qb.gte('closed_at',new Date(a+'T00:00').toISOString());if(b)qb=qb.lt('closed_at',new Date(new Date(b+'T00:00').getTime()+864e5).toISOString());return qb};
-const agg=os=>{const m=new Map();os.flatMap(o=>o.items).forEach(i=>{const k=i.name+'|'+i.price,e=m.get(k)||{name:i.name,price:i.price,qty:0};e.qty+=i.qty;m.set(k,e)});return[...m.values()]};
+const agg=os=>{const m=new Map();os.flatMap(o=>o.items).forEach(i=>{const nm=i.name+(i.opts&&i.opts.length?' ('+i.opts.join(', ')+')':''),k=nm+'|'+i.price,e=m.get(k)||{name:nm,price:i.price,qty:0};e.qty+=i.qty;m.set(k,e)});return[...m.values()]};
 async function settings(){if(cfg)return cfg;const{data}=await sb.from('settings').select('*').eq('id',1).single(),c={};Object.entries(data||{}).forEach(([k,v])=>{if(v!==null&&v!=='')c[k]=v});return cfg=Object.assign({},EmailBill.DEF,c)}
 async function find(t,digits){
  if(!t){const{data}=await rng(sb.from('sessions').select('*').eq('status','closed').order('closed_at',{ascending:false}).range(offset,offset+PAGE-1));$('#more').hidden=(data||[]).length<PAGE;offset+=PAGE;return data||[]}

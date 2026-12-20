@@ -7,7 +7,7 @@
 <script src="js/app.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-guard();requireRole(OM);const W=900,HH=1250;let logo;try{$('#site').value=localStorage.getItem('site')||''}catch{}
+guard();requireRole(OM);const W=900,HH=1250;sb.from('settings').select('table_count').eq('id',1).single().then(({data})=>{if(data&&data.table_count)$('#n').value=data.table_count});let logo;try{$('#site').value=localStorage.getItem('site')||''}catch{}
 const rr=(x,a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
 async function card(t,url){const tmp=document.createElement('div');new QRCode(tmp,{text:url,width:470,height:470,colorDark:'#5b1a08',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});await new Promise(r=>setTimeout(r,30));
  const q=tmp.querySelector('canvas'),c=document.createElement('canvas');c.width=W;c.height=HH;const x=c.getContext('2d');

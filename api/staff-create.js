@@ -13,7 +13,7 @@ module.exports = async (req, res) => {
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const email = String(b.email || '').trim().toLowerCase(), name = String(b.name || '').trim().slice(0, 60), newRole = b.role;
     if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ error: 'enter a valid email address' });
-    if (!['owner', 'manager', 'cashier', 'kitchen'].includes(newRole)) return res.status(400).json({ error: 'choose a role' });
+    if (!['owner', 'manager', 'cashier', 'kitchen', 'waiter'].includes(newRole)) return res.status(400).json({ error: 'choose a role' });
     const sh = { apikey: SK, Authorization: 'Bearer ' + SK, 'Content-Type': 'application/json' };
     let created = false;
     if (b.password) {
