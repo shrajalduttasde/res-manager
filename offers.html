@@ -20,8 +20,10 @@ const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],t12=t=>{const[h,m]=String
  dayTxt=d=>{d=[...(d||[])].sort();if(d.length===7||!d.length)return'every day';if(d.join()==='1,2,3,4,5')return'Mon to Fri';if(d.join()==='6,7')return'Sat and Sun';return d.map(x=>DAYS[x-1]).join(', ')};
 const emailNow=async()=>(await sb.auth.getSession()).data.session?.user?.email||null;
 async function load(){const[a,u,o,m]=await Promise.all([sb.from('promos').select('*').order('created_at',{ascending:false}),sb.from('promo_uses').select('promo_id,amount'),sb.from('offers').select('*').order('id'),sb.from('menu_items').select('id,name,price,category,available').order('category').order('name')]);
- if(a.error||o.error){$('#hint').textContent='Run batch3.sql in Supabase first, then refresh this page.';['#pl','#hl','#cl'].forEach(s=>$(s).innerHTML='');return}
- $('#hint').textContent='';PR=a.data||[];OF=o.data||[];MI=m.data||[];US={};(u.data||[]).forEach(x=>{const e=US[x.promo_id]||(US[x.promo_id]={n:0,amt:0});e.n++;e.amt+=Number(x.amount)});draw()}
+ MI=m.data||[];PR=[];OF=[];US={};
+ const bad=a.error||o.error;
+ if(bad){const msg=bad.message||String(bad.code||'');$('#hint').textContent=(/schema cache|does not exist|relation|could not find|PGRST/i.test(msg)?'The offers tables are not ready. Run the whole of batch3.sql in Supabase, then run: notify pgrst, \'reload schema\'; and refresh this page. ':'Could not load offers. ')+'Details: '+msg;['#pl','#hl','#cl'].forEach(s=>$(s).innerHTML='');return}
+ $('#hint').textContent=m.error?'The menu could not be loaded: '+m.error.message:'';PR=a.data||[];OF=o.data||[];(u.data||[]).forEach(x=>{const e=US[x.promo_id]||(US[x.promo_id]={n:0,amt:0});e.n++;e.amt+=Number(x.amount)});draw()}
 const pst=p=>{const n=Date.now(),used=US[p.id]?.n||0;if(!p.active)return['Off','off'];if(p.ends_at&&new Date(p.ends_at)<n)return['Expired','off'];if(p.starts_at&&new Date(p.starts_at)>n)return['Scheduled','sch'];if(p.max_uses&&used>=p.max_uses)return['Used up','off'];return['Active','on']};
 const acts=(k,id,on)=>`<div class="row"><span><button class="mini" data-${k}e="${id}">Edit</button><button class="mini" data-${k}t="${id}">${on?'Switch off':'Switch on'}</button><button class="mini" data-${k}d="${id}">Delete</button></span></div>`;
 function draw(){
