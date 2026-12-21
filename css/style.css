@@ -171,3 +171,19 @@ select option:disabled{color:#b5a79a}
 .btn.danger{background:var(--err)}.btn.danger:hover{background:#a52f22}
 
 @media(max-width:640px){.top{flex-wrap:wrap}.top nav{flex:1 1 100%;justify-content:flex-start;gap:8px}.top nav:not(:has(> :not([onclick*="logout"]))){display:none}}
+
+/* ---- form dialog ---- */
+.fb{width:min(520px,100%);max-height:92dvh;overflow:auto;text-align:left}
+.fb h3{margin:0 0 4px;font-family:Fraunces,Georgia,serif;color:var(--brand);font-size:1.3rem}.fbm{margin:0 0 6px;color:var(--mut)}
+.ff{display:block;margin-top:12px}.ff>label>span{display:block;margin-bottom:4px;font-weight:700;font-size:.85rem}.ff small{display:block;margin-top:3px;color:var(--mut)}
+.ff input,.ff select,.ff textarea{width:100%;margin:0}.ff textarea{resize:vertical;min-height:70px}
+.fck{display:flex;flex-wrap:wrap;gap:8px}.fck label{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1.5px solid var(--line);border-radius:99px;font-weight:600;cursor:pointer}
+.fck input{width:auto;margin:0;accent-color:var(--brand)}.fck label:has(input:checked){border-color:var(--brand);background:var(--soft);color:var(--brand)}
+.fdi{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px}.fdi label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line)}.fdi label:last-child{border-bottom:0}.fdi input{width:70px;flex:none;text-align:center}
+.ferr{min-height:1.2em;margin:10px 0 0;color:var(--err);font-weight:600}
+.fbx .cb-a{flex-wrap:wrap}.fbx .cb-a .btn{min-width:110px}
+.ord .row{flex-wrap:wrap}.ord .row>span{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}.dsc{display:block;color:#1f6b3a;font-weight:600}
+
+/* ---- offers page ---- */
+.code{font:800 1.1rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;color:var(--brand)}
+.tag.st-on{background:#e6f4ea;color:#1f6b3a}.tag.st-off{background:#f0eae4;color:var(--mut)}.tag.st-sch{background:#fff6d9;color:#8a6a00}

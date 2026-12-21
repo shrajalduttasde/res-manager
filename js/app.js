@@ -33,7 +33,7 @@ const CC=[['India',91],['Nepal',977],['United States',1],['Canada',1],['United K
 let _who=null;
 window.whoami=()=>_who||(_who=sb.rpc('my_role').then(r=>r.error?'owner':(r.data||null),()=>'owner'));
 const OM=['owner','manager'],OMC=['owner','manager','cashier'];
-const TABS=[['dashboard.html','Orders',OMC],['tables.html','Table map',OMC],['new-order.html','New order',OMC],['bills.html','Bills',OMC],['menu.html','Menu',OM],['reports.html','Reports',OM],['feedback.html','Feedback',OM],['qr.html','QR codes',OM],['activity.html','Activity',OM],['staff.html','Staff',['owner']],['settings.html','Settings',OM]];
+const TABS=[['dashboard.html','Orders',OMC],['tables.html','Table map',OMC],['offers.html','Offers',OM],['new-order.html','New order',OMC],['bills.html','Bills',OMC],['menu.html','Menu',OM],['reports.html','Reports',OM],['feedback.html','Feedback',OM],['qr.html','QR codes',OM],['activity.html','Activity',OM],['staff.html','Staff',['owner']],['settings.html','Settings',OM]];
 window.requireRole=async allowed=>{const r=await whoami();if(allowed.includes(r))return r;
  if(r==='cashier'){sessionStorage.setItem('noaccess','1');location.replace('dashboard.html');return r}
  document.body.innerHTML='<main style="max-width:460px;margin:14vh auto;text-align:center;padding:0 20px"><h1>No access</h1><p>Your account ('+safe(r||'not set up as staff')+') cannot open this page.</p><a class="btn" href="index.html" onclick="sb.auth.signOut()">Sign out</a></main>';return r};
@@ -68,3 +68,37 @@ window.notice=(title,message)=>confirmBox({title,message,ok:'OK',cancel:null});
    .subscribe();
  }catch{}
 })();
+
+// ---- in-page form dialog. fields: [{name,label,type,value,options,hint,placeholder,required,min,max,step}]
+// types: text, number, textarea, select, datetime-local, time, checks (several choices), dishes (a quantity for each dish)
+// resolves {values} when saved, {extra:true} when the extra button is pressed, or null when cancelled
+window.formBox=({title,message,fields,ok,extra,validate})=>new Promise(res=>{
+ const o=document.createElement('div');o.className='mdl cbx fbx';
+ const opt=x=>typeof x==='object'?x:{v:x,l:x},esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const fld=f=>{const id='ff_'+f.name,v=f.value;let c;
+  if(f.type==='textarea')c=`<textarea id="${id}" rows="3" maxlength="200" placeholder="${esc(f.placeholder||'')}">${esc(v||'')}</textarea>`;
+  else if(f.type==='select')c=`<select id="${id}">${(f.options||[]).map(opt).map(x=>`<option value="${esc(x.v)}"${String(x.v)===String(v??'')?' selected':''}>${esc(x.l)}</option>`).join('')}</select>`;
+  else if(f.type==='checks')c=`<div class="fck" id="${id}">${(f.options||[]).map(opt).map(x=>`<label><input type="checkbox" value="${esc(x.v)}"${(v||[]).map(String).includes(String(x.v))?' checked':''}><span>${esc(x.l)}</span></label>`).join('')}</div>`;
+  else if(f.type==='dishes'){const q=Object.fromEntries((v||[]).map(d=>[d.id,d.qty]));c=`<div class="fdi" id="${id}">${(f.options||[]).map(d=>`<label><span>${esc(d.name)} <small>${esc(d.category||'')} | ₹${d.price}</small></span><input type="number" min="0" max="9" step="1" data-id="${d.id}" value="${q[d.id]||0}" aria-label="${esc(d.name)}"></label>`).join('')||'<p class="empty">No dishes yet.</p>'}</div>`}
+  else c=`<input id="${id}" type="${f.type||'text'}" value="${esc(v??'')}" placeholder="${esc(f.placeholder||'')}"${f.min!=null?` min="${f.min}"`:''}${f.max!=null?` max="${f.max}"`:''}${f.step?` step="${f.step}"`:''}${f.type==='number'?' inputmode="decimal"':''} autocomplete="off">`;
+  return `<div class="ff"><label for="${id}"><span>${esc(f.label)}${f.required?' *':''}</span></label>${c}${f.hint?`<small>${esc(f.hint)}</small>`:''}</div>`};
+ o.innerHTML=`<form class="mdl-c fb" role="dialog" aria-modal="true" aria-labelledby="fbt" novalidate><h3 id="fbt"></h3><p class="fbm"></p>${(fields||[]).map(fld).join('')}<p class="msg ferr" role="alert"></p><div class="cb-a"><button type="button" class="btn ghost" data-a="x">Cancel</button>${extra?`<button type="button" class="btn ${extra.danger?'danger':'ghost'}" data-a="e"></button>`:''}<button type="submit" class="btn" data-a="ok"></button></div></form>`;
+ o.querySelector('#fbt').textContent=title||'';const fm=o.querySelector('.fbm');if(message)fm.textContent=message;else fm.remove();
+ o.querySelector('[data-a="ok"]').textContent=ok||'Save';if(extra)o.querySelector('[data-a="e"]').textContent=extra.label;
+ const read=()=>{const v={};for(const f of fields||[]){const e=o.querySelector('#ff_'+f.name);
+   if(f.type==='checks')v[f.name]=[...e.querySelectorAll('input:checked')].map(i=>i.value);
+   else if(f.type==='dishes')v[f.name]=[...e.querySelectorAll('input')].map(i=>({id:+i.dataset.id,qty:Math.max(0,Math.min(9,Math.round(+i.value||0)))})).filter(d=>d.qty>0);
+   else if(f.type==='number')v[f.name]=e.value.trim()===''?null:Number(e.value);
+   else v[f.name]=e.value.trim()}return v};
+ const check=v=>{for(const f of fields||[]){const x=v[f.name];
+   if(f.required&&(x==null||x===''||(Array.isArray(x)&&!x.length)))return f.label+' is required.';
+   if(f.type==='number'&&x!=null){if(Number.isNaN(x))return f.label+' must be a number.';if(f.min!=null&&x<f.min)return f.label+' must be at least '+f.min+'.';if(f.max!=null&&x>f.max)return f.label+' must be '+f.max+' or less.'}}
+  return validate?validate(v):''};
+ const kd=e=>{if(e.key==='Escape')done(null)},done=v=>{document.removeEventListener('keydown',kd);o.classList.remove('in');setTimeout(()=>o.remove(),220);res(v)};
+ document.addEventListener('keydown',kd);
+ o.querySelector('form').onsubmit=e=>{e.preventDefault();const v=read(),bad=check(v);if(bad){o.querySelector('.ferr').textContent=bad;return}done({values:v})};
+ o.onclick=e=>{const b=e.target.closest('button[data-a]');if(b&&b.dataset.a==='x')done(null);else if(b&&b.dataset.a==='e')done({extra:true});else if(e.target===o)done(null)};
+ document.body.append(o);requestAnimationFrame(()=>{o.classList.add('in');const f=o.querySelector('input,textarea,select');if(f)f.focus()})});
+
+// ---- shared toast (pages that define their own toast keep using theirs) ----
+window.toast=window.toast||(m=>{let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');t.style.cssText='position:fixed;left:50%;bottom:20px;translate:-50% 0;background:#2b1409;color:#fff;padding:12px 18px;border-radius:12px;z-index:130;max-width:90%';document.body.append(t)}t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>{t.hidden=true},5000)});

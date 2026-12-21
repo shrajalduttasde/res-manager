@@ -23,7 +23,7 @@ module.exports = async (req, res) => {
       else { const t = await r.json().catch(() => ({})), msg = JSON.stringify(t); if (!/already|registered|exists/i.test(msg)) return res.status(400).json({ error: 'could not create the login: ' + (t.msg || t.message || t.error_description || 'unknown error') }); }
     }
     const ins = await fetch(U + '/rest/v1/staff?on_conflict=email', { method: 'POST', headers: { ...sh, Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ email, name, role: newRole, active: true }) });
-    if (!ins.ok) { const t = await ins.text().catch(() => ''); return res.status(400).json({ error: 'could not save the staff member: ' + ins.status + ' ' + t.slice(0, 160) }); }
+    if (!ins.ok) return res.status(400).json({ error: 'could not save the staff member (run roles.sql first?)' });
     res.json({ ok: true, created });
   } catch (e) { res.status(500).json({ error: 'The staff function crashed: ' + String((e && e.message) || e).slice(0, 120) }); }
 };

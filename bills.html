@@ -47,9 +47,9 @@ async function load(reset){if(reset){offset=0;rows=[];$('#tw').innerHTML='<div c
  for(let i=0;i<need.length;i+=100){const{data}=await sb.from('guests').select('session_id,name,phone,email,joined_at').in('session_id',need.slice(i,i+100)).order('joined_at');need.slice(i,i+100).forEach(id=>G[id]=[]);(data||[]).forEach(g=>G[g.session_id].push(g))}
  list.forEach(s=>byId[s.id]=s);rows=reset?list:rows.concat(list);render()}
 async function pdf(id,btn){btn.disabled=true;const old=btn.textContent;btn.textContent='Creating...';
- try{const s=byId[id];let items=s.bill&&s.bill.items,sub=Number(s.subtotal),gst=Number(s.gst);
+ try{const s=byId[id];let items=s.bill&&s.bill.items,sub=Number(s.subtotal),gst=Number(s.gst);const dsc=(s.bill&&s.bill.discounts)||[],tip=Number(s.tip||0);
   if(!items||!items.length||s.subtotal==null){const{data:os}=await sb.from('orders').select('items,total').eq('session_id',id).neq('status','cancelled');items=agg(os||[]);sub=(os||[]).reduce((a,o)=>a+Number(o.total),0);gst=Number(s.total||sub)-sub}
-  const c=await settings();await BillPdf.download({cfg:c,guests:G[id]||[],bill:{no:s.bill_no||'-',date:s.closed_at,table:s.table_no,mode:s.pay_method,items,sub,gst,total:Number(s.total||sub+gst)}},(c.restaurant_name||'Bill')+'-'+(s.bill_no||id.slice(0,8))+'.pdf');sb.rpc('log_action',{p_action:'Bill downloaded',p_detail:s.bill_no||id})}
+  const c=await settings();await BillPdf.download({cfg:c,guests:G[id]||[],bill:{no:s.bill_no||'-',date:s.closed_at,table:s.table_no,mode:s.pay_method,items,sub,discounts:dsc,gst,tip,total:Number(s.total||sub+gst)}},(c.restaurant_name||'Bill')+'-'+(s.bill_no||id.slice(0,8))+'.pdf');sb.rpc('log_action',{p_action:'Bill downloaded',p_detail:s.bill_no||id})}
  catch(e){toast('Could not create the PDF. Please try again.')}btn.textContent=old;btn.disabled=false}
 async function resend(id,btn){btn.disabled=true;
  try{const{data}=await sb.auth.getSession(),r=await fetch('/api/send-bill',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({session_id:id,only:'email'})}),x=await r.json().catch(()=>({error:apiFail(r.status)}));

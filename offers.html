@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Offers</title><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="site.webmanifest"><meta name="theme-color" content="#5b1a08"><link rel="stylesheet" href="css/style.css"></head><body>
+<header class="top"><b>Offers</b><nav><button class="mini" onclick="logout()">Log out</button></nav></header>
+<main>
+<p class="empty" style="margin-bottom:14px">How a bill is worked out: offers first (combos, then happy hour), then a promo code, then a manual discount. GST is worked out on what is left, and the tip is added last.</p>
+<p class="msg" id="hint"></p>
+<section class="panel"><div class="row"><h2>Promo codes</h2><button class="btn" id="np" type="button">New promo code</button></div><p class="empty">Customers type a code on their bill page. Each use is checked on the server.</p><div id="pl" class="grid2"></div></section>
+<section class="panel"><div class="row"><h2>Happy hour</h2><button class="btn" id="nh" type="button">New happy hour</button></div><p class="empty">A percent off, applied automatically to orders placed in the time window.</p><div id="hl" class="grid2"></div></section>
+<section class="panel"><div class="row"><h2>Combos</h2><button class="btn" id="nc" type="button">New combo</button></div><p class="empty">A set of dishes for one price. Applied automatically when a table orders the full set.</p><div id="cl" class="grid2"></div></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+guard();requireRole(OM);['#pl','#hl','#cl'].forEach(s=>$(s).innerHTML=SK.lines(2));
+let PR=[],US={},OF=[],MI=[];
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],t12=t=>{const[h,m]=String(t).split(':').map(Number);return(h%12||12)+':'+String(m||0).padStart(2,'0')+(h<12?' am':' pm')},
+ dF=i=>new Date(i).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),
+ locIn=i=>{if(!i)return'';const d=new Date(i),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())},
+ iso=v=>v?new Date(v).toISOString():null,intOrNull=v=>v?Math.round(v):null,
+ dayTxt=d=>{d=[...(d||[])].sort();if(d.length===7||!d.length)return'every day';if(d.join()==='1,2,3,4,5')return'Mon to Fri';if(d.join()==='6,7')return'Sat and Sun';return d.map(x=>DAYS[x-1]).join(', ')};
+const emailNow=async()=>(await sb.auth.getSession()).data.session?.user?.email||null;
+async function load(){const[a,u,o,m]=await Promise.all([sb.from('promos').select('*').order('created_at',{ascending:false}),sb.from('promo_uses').select('promo_id,amount'),sb.from('offers').select('*').order('id'),sb.from('menu_items').select('id,name,price,category,available').order('category').order('name')]);
+ if(a.error||o.error){$('#hint').textContent='Run batch3.sql in Supabase first, then refresh this page.';['#pl','#hl','#cl'].forEach(s=>$(s).innerHTML='');return}
+ $('#hint').textContent='';PR=a.data||[];OF=o.data||[];MI=m.data||[];US={};(u.data||[]).forEach(x=>{const e=US[x.promo_id]||(US[x.promo_id]={n:0,amt:0});e.n++;e.amt+=Number(x.amount)});draw()}
+const pst=p=>{const n=Date.now(),used=US[p.id]?.n||0;if(!p.active)return['Off','off'];if(p.ends_at&&new Date(p.ends_at)<n)return['Expired','off'];if(p.starts_at&&new Date(p.starts_at)>n)return['Scheduled','sch'];if(p.max_uses&&used>=p.max_uses)return['Used up','off'];return['Active','on']};
+const acts=(k,id,on)=>`<div class="row"><span><button class="mini" data-${k}e="${id}">Edit</button><button class="mini" data-${k}t="${id}">${on?'Switch off':'Switch on'}</button><button class="mini" data-${k}d="${id}">Delete</button></span></div>`;
+function draw(){
+ $('#pl').innerHTML=PR.map(p=>{const[l,c]=pst(p),u=US[p.id]||{n:0,amt:0},r=[+p.min_bill>0&&'Min bill '+money(p.min_bill),p.starts_at&&'From '+dF(p.starts_at),p.ends_at&&'Until '+dF(p.ends_at),p.max_uses&&p.max_uses+' uses in total',p.max_uses_per_phone&&p.max_uses_per_phone+' per phone'].filter(Boolean);
+  return `<div class="ord"><div class="row" style="margin:0"><b class="code">${safe(p.code)}</b><span class="tag st-${c}">${l}</span></div><div>${p.kind=='percent'?p.value+'% off':money(p.value)+' off'}${p.max_discount?' (up to '+money(p.max_discount)+')':''}</div><small>${r.join(' | ')||'No conditions'}</small><small>Used ${u.n} time${u.n==1?'':'s'} | ${money(u.amt)} given</small>${p.note?`<small>${safe(p.note)}</small>`:''}${acts('p',p.id,p.active)}</div>`}).join('')||'<p class="empty">No promo codes yet.</p>';
+ $('#hl').innerHTML=OF.filter(o=>o.kind=='happy_hour').map(o=>{const c=o.config||{};return `<div class="ord"><div class="row" style="margin:0"><b>${safe(o.name)}</b><span class="tag st-${o.active?'on':'off'}">${o.active?'Active':'Off'}</span></div><div>${c.percent}% off ${c.category?safe(c.category):'all dishes'}</div><small>${dayTxt(c.days)} | ${t12(c.from)} to ${t12(c.to)}</small>${acts('h',o.id,o.active)}</div>`}).join('')||'<p class="empty">No happy hours yet.</p>';
+ $('#cl').innerHTML=OF.filter(o=>o.kind=='combo').map(o=>{const c=o.config||{},its=c.items||[],miss=its.some(i=>!MI.find(m=>m.id==i.id)),list=its.reduce((a,i)=>a+(MI.find(m=>m.id==i.id)?.price||0)*i.qty,0);
+  return `<div class="ord"><div class="row" style="margin:0"><b>${safe(o.name)}</b><span class="tag st-${o.active&&!miss?'on':'off'}">${miss?'Dish missing':o.active?'Active':'Off'}</span></div><div>${its.map(i=>i.qty+' x '+safe(MI.find(m=>m.id==i.id)?.name||'(removed dish)')).join(' + ')}</div><small>Combo price ${money(c.price)}${list>c.price?' | saves '+money(list-c.price)+' per set':''}</small>${acts('c',o.id,o.active)}</div>`}).join('')||'<p class="empty">No combos yet.</p>'}
+const dup=e=>e&&e.code==='23505',fail=(e,what)=>notice(dup(e)?'That code already exists':'Could not save '+what,dup(e)?'Choose a different code name.':e.message);
+async function promoForm(p){const r=await formBox({title:p?'Edit promo code':'New promo code',ok:p?'Save changes':'Create code',fields:[
+ {name:'code',label:'Code',type:'text',required:true,value:p?.code,placeholder:'For example WELCOME10',hint:'3 to 20 letters or numbers. Customers can type it in any case.'},
+ {name:'kind',label:'Discount type',type:'select',value:p?.kind||'percent',options:[{v:'percent',l:'Percent (%) off'},{v:'flat',l:'Fixed amount (₹) off'}]},
+ {name:'value',label:'Discount value',type:'number',min:0.01,step:'any',required:true,value:p?.value},
+ {name:'min_bill',label:'Minimum bill (₹)',type:'number',min:0,step:'any',value:+p?.min_bill||'',hint:'Checked after happy hour and combo offers. Leave empty for none.'},
+ {name:'max_discount',label:'Highest discount (₹)',type:'number',min:1,step:'any',value:p?.max_discount,hint:'For percent codes only. Leave empty for no limit.'},
+ {name:'starts_at',label:'Starts',type:'datetime-local',value:locIn(p?.starts_at)},{name:'ends_at',label:'Ends',type:'datetime-local',value:locIn(p?.ends_at)},
+ {name:'max_uses',label:'Total uses allowed',type:'number',min:1,step:1,value:p?.max_uses,hint:'Leave empty for unlimited.'},{name:'max_uses_per_phone',label:'Uses per phone number',type:'number',min:1,step:1,value:p?.max_uses_per_phone,hint:'Leave empty for unlimited.'},
+ {name:'note',label:'Note for your team',type:'text',value:p?.note}],
+ validate:v=>!/^[A-Za-z0-9_-]{3,20}$/.test(v.code)?'The code must be 3 to 20 letters or numbers, with no spaces.':v.kind==='percent'&&v.value>100?'A percent discount cannot be more than 100.':v.starts_at&&v.ends_at&&new Date(v.ends_at)<=new Date(v.starts_at)?'The end must be after the start.':''});
+ if(!r)return;const v=r.values,row={code:v.code.toUpperCase(),kind:v.kind,value:v.value,min_bill:v.min_bill||0,max_discount:v.kind==='percent'?(v.max_discount||null):null,starts_at:iso(v.starts_at),ends_at:iso(v.ends_at),max_uses:intOrNull(v.max_uses),max_uses_per_phone:intOrNull(v.max_uses_per_phone),note:v.note||null};
+ const{error}=p?await sb.from('promos').update(row).eq('id',p.id):await sb.from('promos').insert({...row,created_by:await emailNow()});if(error)return fail(error,'the code');toast(p?'Promo code saved.':'Promo code created.');load()}
+async function hhForm(o){const c=o?.config||{},cats=[...new Set(MI.map(m=>m.category).filter(Boolean))];const r=await formBox({title:o?'Edit happy hour':'New happy hour',ok:o?'Save changes':'Create',fields:[
+ {name:'name',label:'Name',type:'text',required:true,value:o?.name||'Happy hour'},{name:'percent',label:'Percent off',type:'number',min:1,max:100,step:'any',required:true,value:c.percent},
+ {name:'days',label:'Days',type:'checks',required:true,value:c.days||[1,2,3,4,5,6,7],options:DAYS.map((d,i)=>({v:i+1,l:d}))},
+ {name:'from',label:'From',type:'time',required:true,value:c.from||'16:00'},{name:'to',label:'Until',type:'time',required:true,value:c.to||'19:00'},
+ {name:'category',label:'Applies to',type:'select',value:c.category||'',options:[{v:'',l:'All dishes'},...cats.map(x=>({v:x,l:x+' only'}))]}],
+ validate:v=>v.from>=v.to?'The end time must be after the start time.':''});
+ if(!r)return;const v=r.values,row={kind:'happy_hour',name:v.name,config:{percent:v.percent,days:v.days.map(Number),from:v.from,to:v.to,category:v.category||null}};
+ const{error}=o?await sb.from('offers').update(row).eq('id',o.id):await sb.from('offers').insert(row);if(error)return fail(error,'the happy hour');toast('Happy hour saved.');load()}
+async function comboForm(o){const c=o?.config||{};const r=await formBox({title:o?'Edit combo':'New combo',ok:o?'Save changes':'Create combo',message:'Set how many of each dish are in the set.',fields:[
+ {name:'name',label:'Name',type:'text',required:true,value:o?.name,placeholder:'For example Burger meal'},{name:'price',label:'Combo price (₹)',type:'number',min:1,step:'any',required:true,value:c.price},
+ {name:'items',label:'Dishes in the set',type:'dishes',value:c.items,options:MI.filter(m=>m.available||(c.items||[]).some(i=>i.id==m.id))}],
+ validate:v=>{const q=v.items.reduce((a,i)=>a+i.qty,0),list=v.items.reduce((a,i)=>a+(MI.find(m=>m.id==i.id)?.price||0)*i.qty,0);return q<2?'A combo needs at least two dishes.':v.price>=list?'The combo price must be lower than the dishes added up ('+money(list)+'), or it saves nothing.':''}});
+ if(!r)return;const v=r.values,row={kind:'combo',name:v.name,config:{items:v.items,price:v.price}};
+ const{error}=o?await sb.from('offers').update(row).eq('id',o.id):await sb.from('offers').insert(row);if(error)return fail(error,'the combo');toast('Combo saved.');load()}
+$('#np').onclick=()=>promoForm(null);$('#nh').onclick=()=>hhForm(null);$('#nc').onclick=()=>comboForm(null);
+document.body.addEventListener('click',async e=>{const b=e.target.closest('button[data-pe],[data-pt],[data-pd],[data-he],[data-ht],[data-hd],[data-ce],[data-ct],[data-cd]');if(!b)return;const k=Object.keys(b.dataset)[0],id=+b.dataset[k],t=k[0],op=k[1],tbl=t=='p'?'promos':'offers',list=t=='p'?PR:OF,it=list.find(x=>x.id==id);if(!it)return;
+ if(op=='e')return t=='p'?promoForm(it):t=='h'?hhForm(it):comboForm(it);
+ if(op=='t'){const{error}=await sb.from(tbl).update({active:!it.active}).eq('id',id);if(error)return notice('Could not change it',error.message);return load()}
+ if(op=='d'){if(!await confirmBox({title:'Delete '+(it.code||it.name)+'?',message:t=='p'?'The code stops working. Past bills are not changed.':'It stops applying to new bills. Past bills are not changed.',ok:'Delete',danger:true}))return;const{error}=await sb.from(tbl).delete().eq('id',id);if(error)return notice('Could not delete',error.message);toast('Deleted.');load()}});
+load();
+</script></body></html>

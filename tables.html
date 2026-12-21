@@ -15,11 +15,12 @@ async function load(){
  let cf=(await sb.from('settings').select('gst_percent,table_count').eq('id',1).single()).data,noCol=false;if(!cf){noCol=true;cf=(await sb.from('settings').select('gst_percent').eq('id',1).single()).data||{}}
  const[{data:ss},{data:rq}]=await Promise.all([sb.from('sessions').select('id,table_no,started_at').eq('status','open'),sb.from('requests').select('*').eq('done',false)]),S=ss||[],ids=S.map(s=>s.id);
  let O=[],G=[];if(ids.length){const[a,b]=await Promise.all([sb.from('orders').select('id,session_id,status,items,total,created_at,rush,ordered_by').in('session_id',ids).order('created_at'),sb.from('guests').select('session_id,name').in('session_id',ids)]);O=a.data||[];G=b.data||[]}
+ const BL={};await Promise.all(S.map(s=>sb.rpc('session_bill',{p_session:s.id}).then(r=>{BL[s.id]=r.data})));
  const nums=new Set(S.map(s=>s.table_no));for(let n=1;n<=(cf.table_count||10);n++)nums.add(n);
  T=[...nums].sort((a,b)=>a-b).map(n=>{const s=S.find(x=>x.table_no==n);if(!s)return{n,st:'free'};
   const os=O.filter(o=>o.session_id==s.id&&o.status!='cancelled'),rs=(rq||[]).filter(r=>r.table_no==n),placed=os.filter(o=>o.status=='placed'),cook=os.filter(o=>['accepted','cooking'].includes(o.status)),ready=os.filter(o=>o.status=='ready'),
    bill=rs.some(r=>r.kind=='cheque'||r.kind=='pay'),st=bill?'bill':(cook.length||ready.length)?'cooking':(!os.length||placed.length)?'ordering':'served',
-   subP=Math.round(sum(os,o=>Number(o.total))*100),total=(subP+Math.round(subP*Number(cf.gst_percent||0)/100))/100,
+   total=Number(BL[s.id]?.total)||0,
    parts=[placed.length&&placed.length+' awaiting',cook.length&&cook.length+' cooking',ready.length&&ready.length+' ready to serve'].filter(Boolean);
   return{n,st,s,os,rs,total,gs:G.filter(g=>g.session_id==s.id).map(g=>g.name),line:parts.join(', ')||(os.length?'All served':'No orders yet'),call:rs.some(r=>r.kind=='waiter'),pay:rs.find(r=>r.kind=='pay')}});
  $('#hint').textContent=noCol?'Number of tables is not saved yet: run batch2.sql, then set it in Settings. Showing 10 tables.':'';
