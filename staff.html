@@ -6,7 +6,7 @@
 <div class="panel"><h2>Add a staff member</h2>
 <div class="mgrid"><div class="f s3"><small>Name</small><input id="sn" placeholder="Full name"></div><div class="f s3"><small>Email (their login)</small><input id="se" type="email" placeholder="name@example.com"></div>
 <div class="f s2"><small>Role</small><select id="sr"><option value="manager">Manager</option><option value="cashier">Cashier</option><option value="waiter">Waiter</option><option value="kitchen">Kitchen</option><option value="owner">Owner</option></select></div>
-<div class="f s4"><small>Password for a new login <span style="font-weight:400">(at least 8 characters; leave blank if they already have a login)</span></small><input id="sp" type="password" autocomplete="new-password"></div></div>
+<div class="f s4"><small>Password for a new login <span style="font-weight:400">(at least 8 characters; for an existing login this replaces the old password; leave blank to keep it)</span></small><input id="sp" type="password" autocomplete="new-password"></div></div>
 <p class="msg" id="msg"></p><button class="btn" id="add">Add staff member</button></div>
 <div class="panel"><h2>What each role can do</h2><div class="tbl-wrap"><table class="tbl" style="font-size:.9rem"><thead><tr><th class="noclick">Role</th><th class="noclick">Can do</th></tr></thead><tbody>
 <tr><td><b>Owner</b></td><td>Everything, including staff, settings, reports and the activity log.</td></tr>
@@ -37,7 +37,7 @@ $('#add').onclick=async()=>{const name=$('#sn').value.trim(),email=$('#se').valu
  if($('#setup').hidden===false)return $('#msg').textContent='Click "Make me the owner" first.';
  $('#msg').textContent='';const b=$('#add');b.disabled=true;
  try{const{data}=await sb.auth.getSession(),r=await fetch('/api/staff-create',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({name,email,role,password})}),x=await r.json().catch(()=>({error:apiFail(r.status).replace('/api/send-bill','/api/staff-create')}));
-  if(x.error)$('#msg').textContent='Not added: '+x.error;else{toast(x.created?'Staff member added with a new login.':'Staff member added.');$('#sn').value=$('#se').value=$('#sp').value='';load()}}
+  if(x.error)$('#msg').textContent='Not added: '+x.error;else{toast(x.created?'Staff member added with a new login.':x.reset?'Staff member saved. Their password has been updated.':'Staff member added.');$('#sn').value=$('#se').value=$('#sp').value='';load()}}
  catch{$('#msg').textContent='Adding staff works only on the live Vercel site.'}b.disabled=false};
 load();
 </script></body></html>

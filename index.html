@@ -5,6 +5,6 @@
 <script src="js/config.js"></script>
 <script src="js/app.js"></script>
 <script>
-const go=async()=>{const{error}=await sb.auth.signInWithPassword({email:$('#em').value,password:$('#pw').value});if(error)return $('#msg').textContent='Wrong email or password.';sessionStorage.setItem('autoOpen','1');location.href='dashboard.html'};
+const go=async()=>{const{error}=await sb.auth.signInWithPassword({email:$('#em').value.trim().toLowerCase(),password:$('#pw').value});if(error)return $('#msg').textContent=error.message==='Invalid login credentials'?'Wrong email or password.':'Could not log in: '+error.message;sessionStorage.setItem('autoOpen','1');location.href='dashboard.html'};
 $('#go').onclick=go;$('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')go()});sb.auth.getSession().then(({data})=>data.session&&(location.href='dashboard.html'));
 </script></body></html>
