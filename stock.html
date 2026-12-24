@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Stock</title><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="site.webmanifest"><meta name="theme-color" content="#5b1a08"><link rel="stylesheet" href="css/style.css"></head><body>
+<header class="top"><b>Stock</b><nav><button class="mini" onclick="logout()">Log out</button></nav></header>
+<main><p class="empty" style="margin-bottom:12px">Leave stock empty for dishes you do not count. A dish at 0 is hidden from customers and returns when you restock. Cost is what one plate costs you to make.</p><div id="low"></div><div id="list"></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+guard();requireRole(OM);
+let D=[];
+const num=v=>v===''?null:Math.max(0,Math.round(+v));
+const load=async()=>{$('#list').innerHTML=SK.card(3);const[m,c]=await Promise.all([sb.from('menu_items').select('id,name,category,price,stock,low_at,auto_out').order('category').order('name'),sb.from('dish_cost').select('*')]);
+ if(m.error||c.error){$('#list').innerHTML='<p class="empty">Could not load stock. Check that batch5.sql has been run in Supabase.</p>';return}
+ const cost=Object.fromEntries(c.data.map(x=>[x.dish_id,x.cost]));D=m.data;
+ const low=D.filter(i=>i.stock!=null&&i.stock<=i.low_at);
+ $('#low').innerHTML=low.length?'<div class="ord"><b>Low stock</b><p>'+low.map(i=>safe(i.name)+(i.stock<=0?': sold out':': '+i.stock+' left')).join('<br>')+'</p></div>':'';
+ $('#list').innerHTML=D.map(i=>`<div class="ord" data-id="${i.id}"><b>${safe(i.name)}</b> <small>${safe(i.category)} | ${money(i.price)}${i.auto_out?' | Sold out':''}</small><div class="mgrid">
+<div class="f s4"><small>In stock (plates)</small><input data-f="stock" type="number" min="0" step="1" value="${i.stock==null?'':Math.max(0,i.stock)}" data-was="${i.stock??''}" placeholder="Not counted"></div>
+<div class="f s4"><small>Alert at or below</small><input data-f="low" type="number" min="0" step="1" value="${i.low_at}"></div>
+<div class="f s4"><small>Cost per plate (Rs.)</small><input data-f="cost" type="number" min="0" step="0.01" value="${cost[i.id]??''}"></div></div>
+<div class="row" style="margin-top:10px"><span></span><button class="mini fill">Save</button></div></div>`).join('')||'<p class="empty">No dishes yet.</p>'};
+$('#list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const c=b.closest('.ord'),id=+c.dataset.id,v=f=>c.querySelector('[data-f='+f+']').value,s=c.querySelector('[data-f=stock]');
+ const up={low_at:num(v('low'))??5};
+ // send stock only if it was edited, so orders placed meanwhile are not overwritten
+ if(s.value!==s.defaultValue)up.stock=num(s.value);
+ b.disabled=true;
+ const a=await sb.from('menu_items').update(up).eq('id',id);
+ const k=v('cost')===''?await sb.from('dish_cost').delete().eq('dish_id',id):await sb.from('dish_cost').upsert({dish_id:id,cost:Math.max(0,+v('cost'))});
+ b.disabled=false;const err=a.error||k.error;if(err)return notice('Could not save',err.message);toast('Saved');load()};
+load();
+</script></body></html>

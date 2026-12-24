@@ -33,7 +33,7 @@ const CC=[['India',91],['Nepal',977],['United States',1],['Canada',1],['United K
 let _who=null;
 window.whoami=()=>_who||(_who=sb.rpc('my_role').then(r=>r.error?'owner':(r.data||null),()=>'owner'));
 const OM=['owner','manager'],OMC=['owner','manager','cashier'];
-const TABS=[['dashboard.html','Orders',OMC],['tables.html','Table map',OMC],['offers.html','Offers',OM],['new-order.html','New order',OMC],['bills.html','Bills',OMC],['menu.html','Menu',OM],['reports.html','Reports',OM],['feedback.html','Feedback',OM],['qr.html','QR codes',OM],['activity.html','Activity',OM],['staff.html','Staff',['owner']],['settings.html','Settings',OM]];
+const TABS=[['dashboard.html','Orders',OMC],['tables.html','Table map',OMC],['offers.html','Offers',OM],['new-order.html','New order',OMC],['bills.html','Bills',OMC],['menu.html','Menu',OM],['stock.html','Stock',OM],['reports.html','Reports',OM],['analytics.html','Analytics',OM],['feedback.html','Feedback',OM],['qr.html','QR codes',OM],['activity.html','Activity',OM],['staff.html','Staff',['owner']],['settings.html','Settings',OM]];
 window.requireRole=async allowed=>{const r=await whoami();if(allowed.includes(r))return r;
  if(r==='cashier'){sessionStorage.setItem('noaccess','1');location.replace('dashboard.html');return r}
  document.body.innerHTML='<main style="max-width:460px;margin:14vh auto;text-align:center;padding:0 20px"><h1>No access</h1><p>Your account ('+safe(r||'not set up as staff')+') cannot open this page.</p><a class="btn" href="index.html" onclick="sb.auth.signOut()">Sign out</a></main>';return r};
@@ -102,3 +102,10 @@ window.formBox=({title,message,fields,ok,extra,validate})=>new Promise(res=>{
 
 // ---- shared toast (pages that define their own toast keep using theirs) ----
 window.toast=window.toast||(m=>{let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');t.style.cssText='position:fixed;left:50%;bottom:20px;translate:-50% 0;background:#2b1409;color:#fff;padding:12px 18px;border-radius:12px;z-index:130;max-width:90%';document.body.append(t)}t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>{t.hidden=true},5000)});
+
+// ---- low-stock alert on every manager page ----
+(async function(){try{const{data}=await sb.auth.getSession();if(!data.session||!OM.includes(await whoami()))return;let last='';
+ const check=async()=>{const r=await sb.from('menu_items').select('name,stock,low_at').not('stock','is',null);if(r.error)return;
+  const low=r.data.filter(i=>i.stock<=i.low_at),key=low.map(i=>i.name+(i.stock<=0)).join();
+  if(key&&key!==last&&key!==sessionStorage.getItem('lowseen')){toast('Low stock: '+low.map(i=>i.name+(i.stock<=0?' (sold out)':' ('+i.stock+')')).join(', '));sessionStorage.setItem('lowseen',key)}last=key};
+ check();setInterval(check,60000)}catch{}})();
