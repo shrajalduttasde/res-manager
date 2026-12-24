@@ -8,7 +8,7 @@
 <script src="lib/dishopts.js"></script>
 <script>
 guard();requireRole(OMC);$('#map').innerHTML=SK.kpi(8);
-const ST={free:'Free',ordering:'Ordering',cooking:'Cooking',served:'Served',bill:'Bill asked'},SO=['free','ordering','cooking','served','bill'],OS={placed:'Waiting for manager',accepted:'In kitchen queue',cooking:'Cooking',ready:'Ready to serve',served:'Served'};
+const ST={free:'Free',ordering:'Ordering',cooking:'Cooking',served:'Served',bill:'Bill asked'},SO=['free','ordering','cooking','served','bill'],OS={held:'On hold (next course)',placed:'Waiting for manager',accepted:'In kitchen queue',cooking:'Cooking',ready:'Ready to serve',served:'Served'};
 let T=[],sel=null,flt='all';
 const mins=t=>Math.max(0,Math.floor((Date.now()-new Date(t))/60000)),dur=m=>m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min',sum=(a,f)=>a.reduce((x,y)=>x+f(y),0);
 async function load(){
@@ -18,7 +18,7 @@ async function load(){
  const BL={};await Promise.all(S.map(s=>sb.rpc('session_bill',{p_session:s.id}).then(r=>{BL[s.id]=r.data})));
  const nums=new Set(S.map(s=>s.table_no));for(let n=1;n<=(cf.table_count||10);n++)nums.add(n);
  T=[...nums].sort((a,b)=>a-b).map(n=>{const s=S.find(x=>x.table_no==n);if(!s)return{n,st:'free'};
-  const os=O.filter(o=>o.session_id==s.id&&o.status!='cancelled'),rs=(rq||[]).filter(r=>r.table_no==n),placed=os.filter(o=>o.status=='placed'),cook=os.filter(o=>['accepted','cooking'].includes(o.status)),ready=os.filter(o=>o.status=='ready'),
+  const os=O.filter(o=>o.session_id==s.id&&o.status!='cancelled'),rs=(rq||[]).filter(r=>r.table_no==n),placed=os.filter(o=>o.status=='placed'),cook=os.filter(o=>['accepted','cooking','held'].includes(o.status)),ready=os.filter(o=>o.status=='ready'),
    bill=rs.some(r=>r.kind=='cheque'||r.kind=='pay'),st=bill?'bill':(cook.length||ready.length)?'cooking':(!os.length||placed.length)?'ordering':'served',
    total=Number(BL[s.id]?.total)||0,
    parts=[placed.length&&placed.length+' awaiting',cook.length&&cook.length+' cooking',ready.length&&ready.length+' ready to serve'].filter(Boolean);
