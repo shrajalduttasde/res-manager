@@ -33,7 +33,7 @@ const CC=[['India',91],['Nepal',977],['United States',1],['Canada',1],['United K
 let _who=null;
 window.whoami=()=>_who||(_who=sb.rpc('my_role').then(r=>r.error?'owner':(r.data||null),()=>'owner'));
 const OM=['owner','manager'],OMC=['owner','manager','cashier'];
-const TABS=[['dashboard.html','Orders',OMC],['tables.html','Table map',OMC],['offers.html','Offers',OM],['new-order.html','New order',OMC],['bills.html','Bills',OMC],['menu.html','Menu',OM],['stock.html','Stock',OM],['reports.html','Reports',OM],['analytics.html','Analytics',OM],['feedback.html','Feedback',OM],['qr.html','QR codes',OM],['activity.html','Activity',OM],['staff.html','Staff',['owner']],['settings.html','Settings',OM]];
+const TABS=[['dashboard.html','Orders',OMC],['tables.html','Table map',OMC],['offers.html','Offers',OM],['new-order.html','New order',OMC],['bills.html','Bills',OMC],['menu.html','Menu',OM],['stock.html','Stock',OM],['customers.html','Customers',OM],['reports.html','Reports',OM],['analytics.html','Analytics',OM],['feedback.html','Feedback',OM],['qr.html','QR codes',OM],['activity.html','Activity',OM],['staff.html','Staff',['owner']],['settings.html','Settings',OM]];
 window.requireRole=async allowed=>{const r=await whoami();if(allowed.includes(r))return r;
  if(r==='cashier'){sessionStorage.setItem('noaccess','1');location.replace('dashboard.html');return r}
  document.body.innerHTML='<main style="max-width:460px;margin:14vh auto;text-align:center;padding:0 20px"><h1>No access</h1><p>Your account ('+safe(r||'not set up as staff')+') cannot open this page.</p><a class="btn" href="index.html" onclick="sb.auth.signOut()">Sign out</a></main>';return r};
